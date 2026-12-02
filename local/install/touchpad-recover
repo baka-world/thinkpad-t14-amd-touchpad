@@ -1,0 +1,15 @@
+#!/bin/bash
+# Recover a Synaptics RMI4-over-SMBus pad that stopped answering RMI4 transfers.
+# The only reliable reset is a psmouse re-probe (PS/2 reset of the pad).
+set -u
+wait_pad() { for _ in $(seq 1 30); do grep -qE "rmi4-0[0-9]/input0" /proc/bus/input/devices && return 0; sleep 0.1; done; return 1; }
+if echo serio1 > /sys/bus/serio/drivers/psmouse/unbind 2>/dev/null &&
+   sleep 0.5 &&
+   echo serio1 > /sys/bus/serio/drivers/psmouse/bind 2>/dev/null && wait_pad; then
+	echo "touchpad: back on RMI4 (psmouse rebind)"; exit 0
+fi
+echo "psmouse rebind failed, reloading module chain ..."
+modprobe -r psmouse 2>/dev/null; modprobe -r rmi_smbus rmi_core 2>/dev/null; modprobe -r i2c_piix4 2>/dev/null
+sleep 1
+modprobe i2c_piix4 && modprobe psmouse && wait_pad && { echo "touchpad: back on RMI4 (module reload)"; exit 0; }
+echo "touchpad: FAILED — try: systemctl suspend"; exit 1
