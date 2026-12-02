@@ -47,6 +47,25 @@ modprobe 配置 → `depmod` → 装 `thinkpad-t14-amd-touchpad-check` 和
    建议同时把 `touchpad-recover` 绑个键盘快捷键，或装 `local/install/guard.sh`
    （监听内核日志自动恢复，只覆盖“有日志型”故障）。
 
+## 内核升级后自动重编 + 开机自检（推荐一起装）
+
+`install.sh` 会装两个钩子：
+
+| 文件 | 作用 |
+|---|---|
+| `/etc/kernel/postinst.d/zz-touchpad-dkms-autoinstall`（并在 `header_postinst.d` 建同名软链） | 内核安装/升级后，为**新内核**检查 headers、必要时 `dkms install`，全过程写 `/var/log/touchpad-dkms.log`。`TOUCHPAD_AUTO_HEADERS=1`（默认）时缺 headers 会尝试 `apt-get install linux-headers-<ver>` |
+| `touchpad-postboot-check.service` | 开机后 20 秒内确认触摸板在 RMI4 上；不在就尝试 `touchpad-recover` 一次，仍失败则写错误日志 + 桌面通知（“触摸板回落 PS/2，DKMS 可能未为新内核编译”） |
+
+日志都在 `/var/log/touchpad-dkms.log`：
+
+```
+2026-12-02 23:16:17 [7.3.6+deb14-amd64] 已安装，无需重编
+2026-12-02 23:16:29 [postboot] RMI4 OK
+```
+
+> 注意：DKMS 自带的 `/etc/kernel/postinst.d/dkms` 仍会先跑；我们的钩子以 `zz-` 前缀排在它之后，
+> 起“校验 + 兜底重编 + 记录”的作用，重复执行无副作用。
+
 ## 迁移清单（最小集合）
 
 ```

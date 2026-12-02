@@ -1,0 +1,12 @@
+[Unit]
+Description=Verify the touchpad is on the RMI4 transport after boot
+After=multi-user.target
+Wants=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/touchpad-postboot-check.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

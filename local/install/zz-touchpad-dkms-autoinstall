@@ -1,0 +1,48 @@
+#!/bin/bash
+# 内核安装/升级后自动为「新内核」重编并安装触摸板 DKMS 模块，并记录结果。
+# 由 /etc/kernel/postinst.d 调用，参数 $1 = 新内核版本。
+# 环境变量可覆盖：
+#   TOUCHPAD_AUTO_HEADERS=1   （默认 1）缺少 headers 时尝试 apt-get 安装
+set -u
+KVER=${1:-$(uname -r)}
+PKG=thinkpad-t14-amd-touchpad
+LOG=/var/log/touchpad-dkms.log
+mkdir -p /var/log
+
+log() { printf '%s [%s] %s\n' "$(date '+%F %T')" "$KVER" "$*" >> "$LOG"; }
+
+if ! command -v dkms >/dev/null; then
+	log "dkms 未安装，跳过"
+	exit 0
+fi
+
+VER=$(dkms status -m $PKG 2>/dev/null | sed -n '1s/^[^/]*\/\([^,]*\),.*/\1/p')
+if [ -z "$VER" ]; then
+	log "未注册 $PKG（dkms status 为空），跳过"
+	exit 0
+fi
+
+# headers 必须存在，否则 DKMS 无法编译
+if [ ! -d "/lib/modules/$KVER/build" ]; then
+	log "缺少 /lib/modules/$KVER/build（内核 headers）"
+	if [ "${TOUCHPAD_AUTO_HEADERS:-1}" = 1 ]; then
+		log "尝试安装 linux-headers-$KVER"
+		DEBIAN_FRONTEND=noninteractive apt-get install -y "linux-headers-$KVER" >>"$LOG" 2>&1 \
+			|| log "headers 安装失败（可手动 apt install linux-headers-$KVER）"
+	fi
+	[ -d "/lib/modules/$KVER/build" ] || { log "放弃：仍无 headers"; exit 0; }
+fi
+
+if dkms status -m "$PKG" -k "$KVER" 2>/dev/null | grep -q ': installed'; then
+	log "已安装，无需重编"
+	exit 0
+fi
+
+log "开始为重编 $PKG/$VER (kernel $KVER)"
+if dkms install -m "$PKG" -v "$VER" -k "$KVER" >>"$LOG" 2>&1; then
+	log "重编成功"
+	depmod -a "$KVER" 2>>"$LOG" || true
+else
+	log "重编失败 —— 触摸板将静默回落 PS/2，请查看 $LOG 并运行 dkms install -m $PKG -v $VER -k $KVER"
+fi
+exit 0

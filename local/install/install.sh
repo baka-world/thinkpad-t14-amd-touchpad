@@ -35,7 +35,19 @@ echo "== 5/6 helper commands"
 install -m755 "$SRC/tools/check" /usr/local/bin/thinkpad-t14-amd-touchpad-check
 install -m755 "$SRC/local/install/touchpad-recover" /usr/local/bin/touchpad-recover
 
-echo "== 6/6 initramfs"
+echo "== 6/7 kernel/boot hooks (auto rebuild after upgrades + post-boot verify)"
+install -m755 "$SRC/local/install/zz-touchpad-dkms-autoinstall" \
+	/etc/kernel/postinst.d/zz-touchpad-dkms-autoinstall
+ln -sfn ../postinst.d/zz-touchpad-dkms-autoinstall \
+	/etc/kernel/header_postinst.d/zz-touchpad-dkms-autoinstall
+install -m755 "$SRC/local/install/touchpad-postboot-check.sh" \
+	/usr/local/sbin/touchpad-postboot-check.sh
+install -m644 "$SRC/local/install/touchpad-postboot-check.service" \
+	/etc/systemd/system/touchpad-postboot-check.service
+systemctl daemon-reload
+systemctl enable touchpad-postboot-check.service
+
+echo "== 7/7 initramfs"
 command -v update-initramfs >/dev/null && update-initramfs -u || true
 
 echo
