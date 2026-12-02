@@ -1,0 +1,98 @@
+[  575.412403] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.412586] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.413707] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.413881] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.417469] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.417706] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.421454] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.421711] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.423829] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.428296] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.428440] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.429572] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.429742] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.433375] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.433631] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.437403] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.437660] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.439641] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.443778] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.443931] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.445046] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.445205] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.449255] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.449513] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.453209] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.453431] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.455552] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.459379] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.459524] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.460656] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.460829] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.464416] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.464690] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.468343] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.468601] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.470748] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.474924] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.475069] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.476186] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.476341] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.480416] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.480677] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.484719] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.484990] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.487153] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.490402] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.490547] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.491693] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.491866] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.495669] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.495926] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.499768] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.500011] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.502107] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.505799] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.505954] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.507339] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.507478] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.511246] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.511503] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.515196] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.515485] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.517610] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.520644] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.520795] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.521883] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.522051] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.525737] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.526026] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.529657] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.529931] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.532261] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.535512] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.535637] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.536755] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.536907] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.540620] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.540860] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.544732] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.544985] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.547078] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.550502] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.550649] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.551731] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=02, DAT1=00
+[  575.551875] i2c i2c-10: Transaction (pre): CNT=14, CMD=03, ADD=59, DAT0=02, DAT1=00
+[  575.555632] i2c i2c-10: Transaction (post): CNT=14, CMD=03, ADD=59, DAT0=20, DAT1=00
+[  575.555893] i2c i2c-10: Transaction (pre): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.559830] i2c i2c-10: Transaction (post): CNT=14, CMD=04, ADD=59, DAT0=20, DAT1=00
+[  575.560095] i2c i2c-10: Transaction (pre): CNT=14, CMD=05, ADD=59, DAT0=20, DAT1=00
+[  575.562248] i2c i2c-10: Transaction (post): CNT=14, CMD=05, ADD=59, DAT0=0f, DAT1=00
+[  575.563589] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  575.563691] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  575.588672] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  577.882537] i2c i2c-10: ASF Host Notify from 0x2c: 58 00 00
+[  577.882801] i2c i2c-10: Transaction (pre): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  577.883344] i2c i2c-10: Error: no response!
+[  577.883374] i2c i2c-10: Transaction (post): CNT=14, CMD=06, ADD=59, DAT0=0f, DAT1=00
+[  577.885574] rmi4_physical rmi4-00: Failed to read irqs, code=-6

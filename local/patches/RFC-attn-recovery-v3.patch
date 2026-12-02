@@ -1,0 +1,448 @@
+diff -urN a/drivers/input/mouse/psmouse.h b/drivers/input/mouse/psmouse.h
+--- a/drivers/input/mouse/psmouse.h	2026-12-02 18:01:34.747759150 +0800
++++ b/drivers/input/mouse/psmouse.h	2026-12-02 18:01:34.749651101 +0800
+@@ -228,6 +228,7 @@
+ 		       bool need_deactivate,
+ 		       bool leave_breadcrumbs);
+ void psmouse_smbus_cleanup(struct psmouse *psmouse);
++void psmouse_smbus_remove_companion(struct psmouse *psmouse);
+ 
+ #else /* !CONFIG_MOUSE_PS2_SMBUS */
+ 
+diff -urN a/drivers/input/mouse/psmouse-smbus.c b/drivers/input/mouse/psmouse-smbus.c
+--- a/drivers/input/mouse/psmouse-smbus.c	2026-12-02 18:01:34.738486099 +0800
++++ b/drivers/input/mouse/psmouse-smbus.c	2026-12-02 18:01:34.741369431 +0800
+@@ -163,6 +163,26 @@
+ 	}
+ }
+ 
++/*
++ * Remove the SMBus companion synchronously, so that a following rescan of the
++ * PS/2 port can create it again. psmouse_smbus_disconnect() only schedules the
++ * removal, which races the immediate re-probe and makes it fail with -EEXIST.
++ * Called from the RMI4 core's recovery work, i.e. with psmouse_mutex free.
++ */
++void psmouse_smbus_remove_companion(struct psmouse *psmouse)
++{
++	struct psmouse_smbus_dev *smbdev = psmouse->private;
++
++	if (!smbdev || smbdev->dead || !smbdev->client)
++		return;
++
++	smbdev->dead = true;
++	device_link_remove(&smbdev->client->dev, &psmouse->ps2dev.serio->dev);
++	psmouse_dbg(psmouse, "removing SMBus companion %s for recovery\n",
++		    dev_name(&smbdev->client->dev));
++	i2c_unregister_device(smbdev->client);
++}
++
+ static void psmouse_smbus_disconnect(struct psmouse *psmouse)
+ {
+ 	struct psmouse_smbus_dev *smbdev = psmouse->private;
+diff -urN a/drivers/input/mouse/synaptics.c b/drivers/input/mouse/synaptics.c
+--- a/drivers/input/mouse/synaptics.c	2026-12-02 18:01:34.757970211 +0800
++++ b/drivers/input/mouse/synaptics.c	2026-12-02 18:01:34.759772084 +0800
+@@ -193,6 +193,7 @@
+ 	"LEN2055", /* E580 */
+ 	"LEN2058", /* E490 */
+ 	"LEN205b", /* T490 */
++	"LEN2064", /* T14 Gen 1 AMD / P14s Gen 1 AMD */
+ 	"LEN2068", /* T14 Gen 1 */
+ 	"SYN1221", /* TUXEDO InfinityBook Pro 14 v5 */
+ 	"SYN3003", /* HP EliteBook 850 G1 */
+@@ -1783,6 +1784,21 @@
+ module_param_named(synaptics_intertouch, synaptics_intertouch, int, 0644);
+ MODULE_PARM_DESC(synaptics_intertouch, "Use a secondary bus for the Synaptics device.");
+ 
++/*
++ * Called by the RMI4 core when the device kept raising attention but its
++ * interrupt status could not be read back: the pad's attention engine has to
++ * be reset over PS/2, which re-probes it (and recreates the i2c client).
++ */
++static int synaptics_smbus_recover(void *data)
++{
++	struct psmouse *psmouse = data;
++
++	psmouse_info(psmouse, "resetting device after attention failure\n");
++	psmouse_smbus_remove_companion(psmouse);
++	serio_rescan(psmouse->ps2dev.serio);
++
++	return 0;
++}
+ static int synaptics_create_intertouch(struct psmouse *psmouse,
+ 				       struct synaptics_device_info *info,
+ 				       bool leave_breadcrumbs)
+@@ -1792,6 +1808,8 @@
+ 		!SYN_CAP_EXT_BUTTONS_STICK(info->ext_cap_10);
+ 	const struct rmi_device_platform_data pdata = {
+ 		.reset_delay_ms = 30,
++		.recover = synaptics_smbus_recover,
++		.recover_data = psmouse,
+ 		.sensor_pdata = {
+ 			.sensor_type = rmi_sensor_touchpad,
+ 			.axis_align.flip_y = true,
+@@ -1818,6 +1836,7 @@
+  * synaptics_setup_intertouch - called once the PS/2 devices are enumerated
+  * and decides to instantiate a SMBus InterTouch device.
+  */
++
+ static int synaptics_setup_intertouch(struct psmouse *psmouse,
+ 				      struct synaptics_device_info *info,
+ 				      bool leave_breadcrumbs)
+diff -urN a/drivers/input/rmi4/rmi_driver.c b/drivers/input/rmi4/rmi_driver.c
+--- a/drivers/input/rmi4/rmi_driver.c	2026-12-02 18:01:34.719426110 +0800
++++ b/drivers/input/rmi4/rmi_driver.c	2026-12-02 18:01:34.720988426 +0800
+@@ -26,6 +26,16 @@
+ #include "rmi_bus.h"
+ #include "rmi_driver.h"
+ 
++static unsigned int attn_watchdog_ms;
++module_param(attn_watchdog_ms, uint, 0644);
++MODULE_PARM_DESC(attn_watchdog_ms,
++	"Probe the device with a read-only query every N milliseconds and recover it if it stops answering (0 = off)");
++
++#define RMI_ATTN_SOFT_RECOVER_MS	100
++#define RMI_ATTN_HARD_RECOVER_MS	500
++#define RMI_ATTN_ERROR_THRESHOLD	3
++#define RMI_ATTN_WATCHDOG_THRESHOLD	2
++
+ #define HAS_NONSTANDARD_PDT_MASK 0x40
+ #define RMI4_MAX_PAGE 0xff
+ #define RMI4_PAGE_SIZE 0x100
+@@ -59,6 +69,8 @@
+ 	data->f34_container = NULL;
+ }
+ 
++static void rmi_schedule_attn_recover(struct rmi_device *rmi_dev);
++
+ static int reset_one_function(struct rmi_function *fn)
+ {
+ 	struct rmi_function_handler *fh;
+@@ -142,9 +154,14 @@
+ 				data->f01_container->fd.data_base_addr + 1,
+ 				data->irq_status, data->num_of_irq_regs);
+ 		if (error < 0) {
+-			dev_err(dev, "Failed to read irqs, code=%d\n", error);
++			dev_err_ratelimited(dev,
++				"Failed to read irqs, code=%d\n", error);
++			if (++data->attn_errors >= RMI_ATTN_ERROR_THRESHOLD)
++				rmi_schedule_attn_recover(rmi_dev);
+ 			return error;
+ 		}
++		data->attn_errors = 0;
++		data->attn_ok++;
+ 	}
+ 
+ 	mutex_lock(&data->irq_mutex);
+@@ -461,6 +478,145 @@
+ 	return 0;
+ }
+ 
++#define RMI_ATTN_SOFT_RECOVER_MS	100
++#define RMI_ATTN_HARD_RECOVER_MS	500
++
++/*
++ * Two stage attention recovery.
++ *
++ * Stage 0 (100 ms after a failed attention read) re-enables the interrupt
++ * mask and lets the functions re-apply their configuration. That is enough
++ * when the device only lost its interrupt enable state.
++ *
++ * Stage 1 (500 ms later, and only if no attention read succeeded in the
++ * meantime) hands over to the transport, which is the only layer that can
++ * reset the device. On SMBus this means asking the PS/2 side to re-probe,
++ * since the RMI over SMBus device is only reset through PS/2.
++ */
++static void rmi_attn_recover(struct work_struct *work)
++{
++	struct rmi_driver_data *data = container_of(to_delayed_work(work),
++						    struct rmi_driver_data,
++						    attn_recover_work);
++	struct rmi_device *rmi_dev = data->rmi_dev;
++	struct rmi_transport_dev *xport = rmi_dev->xport;
++	bool hard = data->attn_recover_stage != 0;
++	int error;
++
++	if (!data->f01_container)
++		return;
++
++	/* Attention came back while we were waiting. */
++	if (data->attn_ok != data->attn_recover_seq)
++		goto done;
++
++	if (!hard) {
++		dev_warn(&rmi_dev->dev,
++			 "attention read failed, re-enabling interrupts\n");
++
++		mutex_lock(&data->irq_mutex);
++		error = rmi_write_block(rmi_dev,
++				data->f01_container->fd.control_base_addr + 1,
++				data->current_irq_mask,
++				data->num_of_irq_regs);
++		mutex_unlock(&data->irq_mutex);
++
++		if (!error)
++			error = rmi_driver_reset_handler(rmi_dev);
++
++		if (!error) {
++			/* Give the device a moment, then escalate. */
++			data->attn_recover_stage = 1;
++			schedule_delayed_work(&data->attn_recover_work,
++				msecs_to_jiffies(RMI_ATTN_HARD_RECOVER_MS));
++			return;
++		}
++
++		dev_warn(&rmi_dev->dev,
++			 "failed to re-enable interrupts: %d\n", error);
++	}
++
++	if (!xport->ops->recover) {
++		dev_warn(&rmi_dev->dev,
++			 "device stopped raising attention, no transport recovery\n");
++		goto done;
++	}
++
++	dev_warn(&rmi_dev->dev, "device stopped raising attention, resetting\n");
++
++	/*
++	 * Run the transport recovery from a work item of its own: it will
++	 * unregister this device, and cancel_delayed_work_sync() on a work
++	 * that is currently running would deadlock. The extra device
++	 * reference keeps our driver data alive until we are done.
++	 */
++	get_device(&rmi_dev->dev);
++	if (!queue_work(system_long_wq, &data->attn_reset_work))
++		put_device(&rmi_dev->dev);
++
++done:
++	data->attn_recover_stage = 0;
++}
++
++static void rmi_attn_reset(struct work_struct *work)
++{
++	struct rmi_driver_data *data = container_of(work,
++					struct rmi_driver_data, attn_reset_work);
++	struct rmi_device *rmi_dev = data->rmi_dev;
++
++	rmi_dev->xport->ops->recover(rmi_dev->xport);
++
++	put_device(&rmi_dev->dev);
++}
++
++static void rmi_schedule_attn_recover(struct rmi_device *rmi_dev)
++{
++	struct rmi_driver_data *data = dev_get_drvdata(&rmi_dev->dev);
++
++	data->attn_errors = 0;
++	data->attn_recover_stage = 0;
++	data->attn_recover_seq = data->attn_ok;	/* failure point */
++	schedule_delayed_work(&data->attn_recover_work,
++			      msecs_to_jiffies(RMI_ATTN_SOFT_RECOVER_MS));
++}
++
++/*
++ * Optional liveness watchdog. Some transports (RMI over SMBus on the AMD FCH
++ * with ASF host notify) can stop delivering attention notifications entirely:
++ * the device keeps answering a plain read byte, but every real RMI transfer is
++ * NAKed, so nothing is logged and the device looks merely idle. A periodic
++ * read-only query register access detects that state without touching the
++ * interrupt path, which is not safe to drive from a work item.
++ */
++static void rmi_attn_watchdog(struct work_struct *work)
++{
++	struct rmi_driver_data *data = container_of(to_delayed_work(work),
++						struct rmi_driver_data,
++						attn_watchdog_work);
++	struct rmi_device *rmi_dev = data->rmi_dev;
++	unsigned int interval = READ_ONCE(attn_watchdog_ms);
++	u8 val;
++	int error;
++
++	if (!interval)
++		return;
++
++	if (READ_ONCE(data->enabled) && data->f01_container) {
++		error = rmi_read_block(rmi_dev,
++				data->f01_container->fd.query_base_addr, &val, 1);
++		if (error < 0) {
++			if (++data->attn_errors >= RMI_ATTN_WATCHDOG_THRESHOLD)
++				rmi_schedule_attn_recover(rmi_dev);
++		} else {
++			data->attn_errors = 0;
++		}
++	}
++
++	if (READ_ONCE(attn_watchdog_ms))
++		schedule_delayed_work(&data->attn_watchdog_work,
++				      msecs_to_jiffies(READ_ONCE(attn_watchdog_ms)));
++}
++
+ static int rmi_read_pdt_entry(struct rmi_device *rmi_dev,
+ 			      struct pdt_entry *entry, u16 pdt_address)
+ {
+@@ -989,6 +1145,7 @@
+ 
+ int rmi_driver_suspend(struct rmi_device *rmi_dev, bool enable_wake)
+ {
++	struct rmi_driver_data *data = dev_get_drvdata(&rmi_dev->dev);
+ 	int retval;
+ 
+ 	/*
+@@ -997,9 +1154,12 @@
+ 	 * (I2C, SPI) is fully registered and operational. Exit early if
+ 	 * there is no driver data attached to the RMI device.
+ 	 */
+-	if (!dev_get_drvdata(&rmi_dev->dev))
++	if (!data)
+ 		return 0;
+ 
++	cancel_delayed_work_sync(&data->attn_watchdog_work);
++	cancel_delayed_work_sync(&data->attn_recover_work);
++
+ 	retval = rmi_suspend_functions(rmi_dev);
+ 	if (retval)
+ 		dev_warn(&rmi_dev->dev, "Failed to suspend functions: %d\n",
+@@ -1012,14 +1172,19 @@
+ 
+ int rmi_driver_resume(struct rmi_device *rmi_dev, bool clear_wake)
+ {
++	struct rmi_driver_data *data = dev_get_drvdata(&rmi_dev->dev);
+ 	int retval;
+ 
+ 	/* Skip if not fully bound to RMI driver */
+-	if (!dev_get_drvdata(&rmi_dev->dev))
++	if (!data)
+ 		return 0;
+ 
+ 	rmi_enable_irq(rmi_dev, clear_wake);
+ 
++	if (READ_ONCE(attn_watchdog_ms))
++		schedule_delayed_work(&data->attn_watchdog_work,
++				      msecs_to_jiffies(READ_ONCE(attn_watchdog_ms)));
++
+ 	retval = rmi_resume_functions(rmi_dev);
+ 	if (retval)
+ 		dev_warn(&rmi_dev->dev, "Failed to suspend functions: %d\n",
+@@ -1034,6 +1199,9 @@
+ 	struct rmi_device *rmi_dev = to_rmi_device(dev);
+ 	struct rmi_driver_data *data = dev_get_drvdata(&rmi_dev->dev);
+ 
++	cancel_delayed_work_sync(&data->attn_watchdog_work);
++	cancel_delayed_work_sync(&data->attn_recover_work);
++
+ 	rmi_disable_irq(rmi_dev, false);
+ 
+ 	rmi_f34_remove_sysfs(rmi_dev);
+@@ -1191,6 +1359,9 @@
+ 
+ 	INIT_LIST_HEAD(&data->function_list);
+ 	INIT_KFIFO(data->attn_fifo);
++	INIT_DELAYED_WORK(&data->attn_recover_work, rmi_attn_recover);
++	INIT_WORK(&data->attn_reset_work, rmi_attn_reset);
++	INIT_DELAYED_WORK(&data->attn_watchdog_work, rmi_attn_watchdog);
+ 	data->rmi_dev = rmi_dev;
+ 	dev_set_drvdata(&rmi_dev->dev, data);
+ 
+@@ -1293,6 +1464,10 @@
+ 			goto err_disable_irq;
+ 	}
+ 
++	if (READ_ONCE(attn_watchdog_ms))
++		schedule_delayed_work(&data->attn_watchdog_work,
++				      msecs_to_jiffies(READ_ONCE(attn_watchdog_ms)));
++
+ 	return 0;
+ 
+ err_disable_irq:
+diff -urN a/drivers/input/rmi4/rmi_smbus.c b/drivers/input/rmi4/rmi_smbus.c
+--- a/drivers/input/rmi4/rmi_smbus.c	2026-12-02 18:01:34.727691359 +0800
++++ b/drivers/input/rmi4/rmi_smbus.c	2026-12-02 18:01:34.730289048 +0800
+@@ -273,10 +273,24 @@
+ 	return rmi_smb_enable_smbus_mode(rmi_smb);
+ }
+ 
++/*
++ * The SMBus transport cannot reset the device itself: rmi_smb_reset() only
++ * re-enables SMBus mode, the actual reset has to be done over PS/2 (see the
++ * comment there). Ask the platform/PS/2 side to do it.
++ */
++static int rmi_smb_recover(struct rmi_transport_dev *xport)
++{
++	if (!xport->pdata.recover)
++		return -EOPNOTSUPP;
++
++	return xport->pdata.recover(xport->pdata.recover_data);
++}
++
+ static const struct rmi_transport_ops rmi_smb_ops = {
+ 	.write_block	= rmi_smb_write_block,
+ 	.read_block	= rmi_smb_read_block,
+ 	.reset		= rmi_smb_reset,
++	.recover	= rmi_smb_recover,
+ };
+ 
+ static int rmi_smb_probe(struct i2c_client *client)
+diff -urN a/include/linux/rmi.h b/include/linux/rmi.h
+--- a/include/linux/rmi.h	2026-12-02 18:01:34.709848892 +0800
++++ b/include/linux/rmi.h	2026-12-02 18:01:34.711725345 +0800
+@@ -14,6 +14,7 @@
+ #include <linux/list.h>
+ #include <linux/module.h>
+ #include <linux/types.h>
++#include <linux/workqueue.h>
+ 
+ #define NAME_BUFFER_SIZE 256
+ 
+@@ -220,6 +221,13 @@
+ 	struct rmi_2d_sensor_platform_data sensor_pdata;
+ 	struct rmi_f01_power_management power_management;
+ 	struct rmi_gpio_data gpio_data;
++
++	/*
++	 * Optional: hard recovery for transports that cannot reset the device
++	 * themselves (RMI over SMBus needs the PS/2 side to do the reset).
++	 */
++	int (*recover)(void *data);
++	void *recover_data;
+ };
+ 
+ /**
+@@ -277,6 +285,10 @@
+  *
+  * @write_block: Writing a block of data to the specified address
+  * @read_block: Read a block of data from the specified address.
++ * @reset: Reset the device.
++ * @recover: Optional. Hard-recover a device that stopped raising
++ *           attention interrupts and that could not be revived by
++ *           reconfiguring it. Called from process context; may sleep.
+  */
+ struct rmi_transport_ops {
+ 	int (*write_block)(struct rmi_transport_dev *xport, u16 addr,
+@@ -284,6 +296,7 @@
+ 	int (*read_block)(struct rmi_transport_dev *xport, u16 addr,
+ 			  void *buf, size_t len);
+ 	int (*reset)(struct rmi_transport_dev *xport, u16 reset_addr);
++	int (*recover)(struct rmi_transport_dev *xport);
+ };
+ 
+ /**
+@@ -364,6 +377,19 @@
+ 
+ 	struct rmi4_attn_data attn_data;
+ 	DECLARE_KFIFO(attn_fifo, struct rmi4_attn_data, 16);
++
++	/*
++	 * Attention watchdog: a device that keeps raising attention but whose
++	 * interrupt status cannot be read back is stuck (seen on the Synaptics
++	 * TM3471 over SMBus when a burst of notifications races a read).
++	 */
++	unsigned int attn_ok;
++	unsigned int attn_errors;
++	unsigned int attn_recover_stage;
++	unsigned int attn_recover_seq;
++	struct delayed_work attn_recover_work;
++	struct work_struct attn_reset_work;
++	struct delayed_work attn_watchdog_work;
+ };
+ 
+ int rmi_register_transport_device(struct rmi_transport_dev *xport);
